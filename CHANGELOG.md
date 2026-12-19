@@ -9,8 +9,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Clean-room GDScript reimplementation of the UID Explorer inspector plugin
-  (originally a C# addon).
 - Inspector widget for single `@export_file("uid")` string properties:
   picker, resolved path preview with stale-UID warning, resource expansion
   via the inspector, FileSystem dock navigation, drag & drop of resources

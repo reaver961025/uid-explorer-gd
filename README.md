@@ -1,46 +1,70 @@
 <div align="center">
-<h1>UID Explorer GD</h1>
-<p>A 100% GDScript (clean-room) reimplementation of the UID Explorer inspector plugin for the Godot editor.</p>
+
+# UID Explorer GD
+
+**A 100% GDScript inspector plugin for Godot 4 that turns `uid://` string properties into a first-class picker.**
+
 </div>
 
 ## Overview
 
-`UID Explorer GD` adds a new inspector widget for `string` export properties
-annotated with the `uid` file filter. It stores the resource's
-[UID](https://docs.godotengine.org/en/stable/classes/class_resourceuid.html)
-(`uid://...`) instead of a plain path, and adds editor conveniences on top of
-it:
-
-- a file picker restricted to the `uid` filter,
-- the UID resolved to its real file path, shown next to the picker
-  (with a warning icon when the UID is stale — not registered in the
-  project's UID cache),
-- one-click expansion of the referenced resource in the inspector,
-- navigation to the file in the FileSystem dock,
-- drag & drop of resources or files from the FileSystem dock onto the
-  property,
-- a history (cache) of recently picked files, reachable both from the
-  property and from `Project > Tools > UID Explorer`,
-- support for arrays of UID strings (`Array[String]`, `string[]` /
-  `PackedStringArray`) with pagination, where the number of elements per
-  page is configurable.
+Store resource references as UIDs (`uid://...`) instead of plain paths, and
+keep the readability of a path: the widget shows the resolved file path next
+to the picker, warns you when a UID is stale, and adds one-click utilities
+(expand the resource, reveal it in the FileSystem dock, pick it again from
+the history).
 
 Because references are stored as UIDs, they keep working when files are
-moved or renamed — and because the widget shows the resolved path, you keep
-the readability of a plain path reference.
+moved or renamed.
+
+## Features
+
+- **UID-aware file picker** — select a project resource and the property is
+  filled with its `uid://` string.
+- **Resolved path preview** — the row shows the real `res://` path behind the
+  UID, with a warning icon when the UID is no longer registered.
+- **Expand resource** — inspect the referenced resource directly from the
+  property row.
+- **Reveal in FileSystem** — jump to the file in the FileSystem dock.
+- **Drag & drop** — drop a resource or file from the FileSystem dock onto
+  the property to fill its UID.
+- **History cache** — recently picked files, available as a dropdown on each
+  property and as a panel under `Project > Tools > UID Explorer`.
+- **Arrays with pagination** — `Array[String]`, `PackedStringArray` and C#
+  `string[]` properties get one UID picker per row, paged 5/10/20/50
+  elements at a time.
+
+## Screenshots
+
+Single `uid://` property: pick a file, see the resolved path, expand the
+resource, reveal it in the FileSystem dock or reopen it from the history.
+
+![Single UID property](images/screenshot_single.png)
+
+Array of UID strings with pagination (`« ‹ 1 / 2 › »`), per-row pickers and
+remove buttons, plus `Add UID` and page-size controls.
+
+![UID array with pagination](images/screenshot_array.png)
+
+History panel (Project > Tools > UID Explorer): recently picked files with
+"Show in FileSystem" and "Clear" actions.
+
+![History panel](images/screenshot_history.png)
 
 ## Requirements
 
-- Godot **4.4+** (tested against 4.4 APIs). Works in standard editor builds —
-  **no C# / mono build required**, this addon is 100% GDScript.
+- Godot **4.4+** — works in standard editor builds, **no C# / mono build
+  required** (the addon is 100% GDScript).
 
 ## Installation
 
-1. Copy the `addons/uid_explorer` folder into your project's `addons/` folder.
+1. Copy the `addons/uid_explorer` folder into your project's `addons/`
+   folder.
 2. Enable **UID Explorer GD** in `Project > Project Settings > Plugins`.
-3. Use `@export_file("uid")` (or the array form) on your scripts.
 
 ## Usage
+
+Declare the properties in your scripts:
 
 GDScript:
 
@@ -48,19 +72,11 @@ GDScript:
 @export_file("uid")
 var my_resource_path: String = ""
 
-func _ready() -> void:
-    var my_resource: Resource = load(my_resource_path)
-```
-
-Arrays (paginated in the inspector):
-
-```gdscript
 @export
 var resource_paths: Array[String] = []
 ```
 
-C# (if your project is a mono build, the plugin works there too — it is
-purely an editor plugin):
+C# (mono builds — the plugin is a pure editor plugin, so it works there too):
 
 ```csharp
 [Export(PropertyHint.File, "uid")]
@@ -70,45 +86,44 @@ private string myResourcePath = "";
 private string[] multipleResourcePaths = Array.Empty<string>();
 ```
 
-In the inspector you can then:
+Then, in the inspector:
 
-- click the picker button to select a resource — the property is filled
-  with its UID,
-- click the expand (object) button to inspect the referenced resource,
-- click the folder button to reveal the file in the FileSystem dock,
-- drag a resource from the FileSystem dock onto the property,
-- reopen a recent file from the history dropdown (or the Tools panel).
+1. Click the **file button** on the property row and choose a resource —
+   the property is stored as its UID and the row shows the resolved path
+   (green check icon). See the first screenshot.
+2. Click the **cube button** to expand/inspect the referenced resource in
+   the inspector.
+3. Click the **folder button** to reveal the file in the FileSystem dock.
+4. **Drag & drop** a file from the FileSystem dock onto the row to fill the
+   UID.
+5. Open the **history dropdown** (clock button) to re-pick one of the
+   recently used files, or open `Project > Tools > UID Explorer` for the
+   full history panel with `Show in FileSystem` and `Clear` actions.
+6. For array properties, use the **paginator** to move between pages,
+   `Add UID` to append an entry and the row `x` button to remove one. See
+   the second screenshot.
+
+If a UID cannot be resolved (for example the file was deleted), the row
+shows the raw UID with a **warning icon** so stale references are easy to
+spot and replace.
 
 ## Elements per page
 
-The array editor shows `N` elements per page (default 10). Change it via the
-`...` button next to the array editor, or persist a default by setting
-`uid_explorer/array_page_size` in the editor settings file. The value is
-remembered for the session and stored per-editor-settings.
+The array editor shows 10 elements per page by default. Change it with the
+`...` button next to the paginator (5 / 10 / 20 / 50). The choice is stored
+in the editor settings under `uid_explorer/array_page_size` and the same
+value is used for every array editor in the session.
 
-## Differences from the original (C#) UID Explorer
+## How it works
 
-This is a **clean-room** reimplementation: it was written from the original
-plugin's public README and behavior description only, without reading its
-source code. It is 100% GDScript, so it runs in standard Godot editor builds
-(no mono build needed) and the behavior is equivalent:
-
-| Feature | Original (C# 1.3) | This addon (GDScript) |
-| --- | --- | --- |
-| uid file picker | yes | yes |
-| path preview of UID | yes | yes (with stale-UID warning) |
-| resource expansion | yes | via `inspect_object` |
-| FileSystem navigation | yes | via `navigate_to_path` |
-| drag & drop | yes | yes (resource and file drops) |
-| history cache | yes | yes (editor settings storage) |
-| arrays + pagination | yes | yes (page size configurable) |
+- The addon registers an `EditorInspectorPlugin` that claims `String`
+  properties with hint `PROPERTY_HINT_FILE` and filter `uid`, as well as
+  string arrays whose element hint is a file/uid one.
+- Each claimed property gets a custom `EditorProperty` built from plain
+  `Control` widgets — no editor classes are patched at runtime.
+- UIDs are resolved through the `ResourceUID` singleton and validated
+  against the project's UID cache on every refresh.
 
 ## License
 
 MIT — see [LICENSE](LICENSE).
-
-## Credits
-
-Original concept: *UID Explorer* by Justin Sasso (C#). This repo is an
-independent GDScript implementation by a clean-room process and is not
-affiliated with the original project.
